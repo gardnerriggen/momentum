@@ -98,16 +98,67 @@ function goalsGlanceHTML(){
   return `<div class="grid c3" style="margin-bottom:14px">${cols}</div>`;
 }
 
+const AFFIRMATIONS = [
+  "Every box you tick is a vote for the person you're becoming.",
+  "Small moves, compounded, beat big plans abandoned.",
+  "You don't need motivation today — just the next box.",
+  "Money follows attention. You're paying attention.",
+  "Progress isn't loud. It's this list, getting shorter.",
+  "Future you is watching — and they're grateful.",
+  "Discipline is choosing what you want most over what you want now.",
+  "One less open loop is one more quiet night.",
+  "You've done harder things than today's list.",
+  "Consistency is a superpower most people never unlock.",
+  "The plan doesn't need to be perfect — it needs to be alive.",
+  "Show up small. Small is enough."
+];
+
+function badges(){
+  const done=DATA.tasks.filter(t=>t.done).length;
+  const goalsDone=DATA.goals.filter(g=>g.progress>=100).length;
+  const st=streak();
+  const sg=Number(DATA.settings.savingsGoal||0), sav=savingsNow();
+  return [
+    {glyph:'🌱', name:'First step',       unlocked:done>=1,            hint:'Complete your first task'},
+    {glyph:'⚡', name:'Getting going',    unlocked:done>=10,           hint:'Complete 10 tasks'},
+    {glyph:'🔥', name:'Momentum',         unlocked:done>=25,           hint:'Complete 25 tasks'},
+    {glyph:'🏆', name:'Century',          unlocked:done>=100,          hint:'Complete 100 tasks'},
+    {glyph:'🎯', name:'Goal getter',      unlocked:goalsDone>=1,       hint:'Finish a goal'},
+    {glyph:'📅', name:'Four in a row',    unlocked:st>=4,              hint:'4-week streak'},
+    {glyph:'💎', name:'Quarter strong',   unlocked:st>=12,             hint:'12-week streak'},
+    {glyph:'💰', name:'Fully funded',     unlocked:sg>0&&sav>=sg,      hint:'Reach your savings goal'}
+  ];
+}
+
 function achievementsHTML(){
   const all=achievements();
-  if(!all.length) return '<div class="empty">Complete a task or goal and it shows up here.</div>';
   const thisM=all.filter(a=>a.date&&monthKey(a.date)===MONTH).length;
-  return `<p class="sub" style="margin-bottom:8px">${thisM} this month · ${all.length} total — latest first</p>
-  <div class="achlist">${all.map(a=>`<div class="achrow">
+  const yr=(todayISO()||'').slice(0,4);
+  const thisY=all.filter(a=>a.date&&a.date.slice(0,4)===yr).length;
+  const bs=badges(), unlocked=bs.filter(b=>b.unlocked).length;
+  const start=new Date(new Date().getFullYear()+'-01-01T12:00:00');
+  const doy=Math.floor((new Date(todayISO()+'T12:00:00')-start)/864e5);
+  const aff=AFFIRMATIONS[((doy% AFFIRMATIONS.length)+AFFIRMATIONS.length)%AFFIRMATIONS.length];
+  const face=all.length ? (unlocked>=4?'🏆':unlocked>=1?'🌟':'✨') : '🌱';
+
+  return `
+  <div class="celebrate">
+    <div class="big-emoji">${face}</div>
+    <div class="grow">
+      <div class="affirm">${esc(aff)}</div>
+      <div class="sub" style="margin-top:4px">${thisM} this month · ${thisY} this year · ${all.length} all time</div>
+    </div>
+  </div>
+  <div class="badges">
+    ${bs.map(b=>`<div class="badge ${b.unlocked?'':'locked'}" title="${esc(b.hint)}">
+      <span class="bg">${b.glyph}</span><span>${esc(b.name)}</span></div>`).join('')}
+  </div>
+  ${all.length ? `<div class="achlist" style="margin-top:12px">${all.map(a=>`<div class="achrow">
     <span class="achic">${a.type==='goal'?'🎯':'✓'}</span>
     <span class="grow">${esc(a.title)}</span>
     <span class="sub">${a.date||''}</span>
-  </div>`).join('')}</div>`;
+  </div>`).join('')}</div>`
+  : '<div class="empty">Complete a task or goal and it shows up here — latest first.</div>'}`;
 }
 
 function savingsChart(){
@@ -156,4 +207,16 @@ function sixMonthChart(){
     <rect x="${pad}" y="${H-44}" width="9" height="9" rx="2" style="fill:var(--green)"/><text x="${pad+14}" y="${H-36}">Income</text>
     <rect x="${pad+70}" y="${H-44}" width="9" height="9" rx="2" style="fill:var(--red)"/><text x="${pad+84}" y="${H-36}">Expenses</text>
   </svg>`;
+}
+function celebrate(){
+  const colors=['#6d4aff','#16a34a','#f59e0b','#ef4444','#0ea5e9'];
+  for(let i=0;i<18;i++){
+    const el=document.createElement('div');
+    el.className='confetti';
+    el.style.left=(25+Math.random()*50)+'vw';
+    el.style.background=colors[i%colors.length];
+    el.style.animationDelay=(Math.random()*0.15)+'s';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),1500);
+  }
 }

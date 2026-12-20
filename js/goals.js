@@ -42,7 +42,7 @@ function goalHTML(g){
 function liveGoal(id,v){ $('gp-'+id).textContent=v+'%'; }
 function saveGoalProgress(id,v){ const g=DATA.goals.find(x=>x.id===id); if(!g)return;
   g.progress=Number(v);
-  if(g.progress>=100 && !g.completedAt) g.completedAt=todayISO();
+  if(g.progress>=100 && !g.completedAt){ g.completedAt=todayISO(); celebrate(); }
   if(g.progress<100) g.completedAt=null;
   queueSave(); if(g.progress>=100||DATA.tasks.some(t=>t.goalId===id)) render(); }
 function delGoal(id){

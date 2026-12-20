@@ -95,3 +95,9 @@ function saveTaskEdit(id){
   if(done!==t.done){ t.done=done; t.completedAt=done?new Date().toISOString():null; }
   closeModal(); queueSave(); render();
 }
+function toggleTask(id){
+  const t=DATA.tasks.find(x=>x.id===id); t.done=!t.done;
+  t.completedAt=t.done?new Date().toISOString():null;
+  if(t.done) celebrate();
+  queueSave(); render();
+}
