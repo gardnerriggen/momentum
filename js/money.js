@@ -63,7 +63,13 @@ function viewMoney(){
       <h3>${R_on?`${list.length} transaction${list.length!==1?'s':''} — ${R.from||'beginning'} to ${R.to||'today'}`:`Transactions — ${monthLabel(MONTH)}`}</h3>
       ${list.map(t=>`<div class="tx">
         <span class="sub" style="min-width:74px">${t.date.slice(5)}</span>
-        <div class="grow"><b>${esc(t.category)}</b>${t.note?` <span class="sub">· ${esc(t.note)}</span>`:''}${t.acct?` <span class="sub">[${esc(t.acct)}]</span>`:''}</div>
+        <div class="grow">
+          <select class="catpick" onchange="quickCat('${t.id}',this.value)" title="Click to change category">
+            ${DATA.categories[t.type].map(c=>`<option ${c===t.category?'selected':''}>${esc(c)}</option>`).join('')}
+            ${DATA.categories[t.type].includes(t.category)?'':`<option selected>${esc(t.category)}</option>`}
+          </select>
+          ${t.note?` <span class="sub">· ${esc(t.note)}</span>`:''}${t.acct?` <span class="sub">[${esc(t.acct)}]</span>`:''}
+        </div>
         <span class="amt ${t.type==='income'?'in':'out'}">${t.type==='income'?'+':'−'}${usd(t.amount)}</span>
         <button class="del" onclick="editTx('${t.id}')" title="Edit">✎</button>
         <button class="del" onclick="delTx('${t.id}')" title="Delete">✕</button>
@@ -137,6 +143,10 @@ function addTx(){
   $('txAmt').value=''; $('txNote').value=''; queueSave(); render();
 }
 function delTx(id){ DATA.transactions=DATA.transactions.filter(t=>t.id!==id); queueSave(); render(); }
+function quickCat(id, cat){
+  const t=DATA.transactions.find(x=>x.id===id); if(!t)return;
+  t.category=cat; queueSave(); render();
+}
 function setBudget(cat,val){ DATA.settings.budgets[cat]=Number(val)||0; queueSave(); render(); }
 function setSetting(k,val){ DATA.settings[k]=Number(val)||0; queueSave(); render(); }
 
