@@ -61,7 +61,8 @@ function viewOverview(){
   <div class="card" style="margin-bottom:14px">
     <div class="row" style="justify-content:space-between">
       <h3 style="margin-bottom:0">Today's priorities</h3>
-      ${open.length>top.length?`<span class="sub">${open.length-top.length} more open →</span>`:''}
+      ${open.length>top.length?`<a href="#" class="sub" style="color:var(--accent);text-decoration:none"
+        onclick="window.__taskFilter='open';setView('tasks');return false">${open.length-top.length} more open →</a>`:''}
     </div>
     ${top.map(t=>taskHTML(t)).join('') || '<div class="empty">🎉 Nothing open — add tasks in ✅ Tasks</div>'}
   </div>
