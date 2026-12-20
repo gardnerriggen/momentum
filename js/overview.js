@@ -133,3 +133,26 @@ function savingsChart(){
     ${dots}${labels}
   </svg>`;
 }
+function sixMonthChart(){
+  const months=[]; let k=MONTH;
+  for(let i=0;i<6;i++){ months.unshift(k); k=shiftMonth(k,-1); }
+  const rows=months.map(m=>({...sums(monthTx(m)), label:monthLabel(m)}));
+  const max=Math.max(1,...rows.flatMap(r=>[r.inc,r.exp]));
+  const W=560,H=200,pad=42,bw=(W-pad*2)/rows.length;
+  const y=v=>H-24-(v/max)*(H-52);
+  const lbl=n=>n>=1000?(n/1000).toFixed(1).replace('.0','')+'k':n;
+  let bars='',labels='',axis='';
+  rows.forEach((r,i)=>{
+    const x=pad+i*bw;
+    bars+=`<rect x="${x+bw*0.12}" y="${y(r.inc)}" width="${bw*0.34}" height="${H-24-y(r.inc)}" rx="3" style="fill:var(--green)"/>`;
+    bars+=`<rect x="${x+bw*0.52}" y="${y(r.exp)}" width="${bw*0.34}" height="${H-24-y(r.exp)}" rx="3" style="fill:var(--red)"/>`;
+    labels+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${r.label.split(' ')[0]}</text>`;
+  });
+  for(let i=0;i<=3;i++){ const v=max/3*i; axis+=`<text x="6" y="${y(v)+4}">${lbl(Math.round(v))}</text>
+    <line x1="${pad-6}" y1="${y(v)}" x2="${W-6}" y2="${y(v)}" stroke="var(--border)" stroke-dasharray="3 4"/>`; }
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    ${axis}${bars}${labels}
+    <rect x="${pad}" y="${H-44}" width="9" height="9" rx="2" style="fill:var(--green)"/><text x="${pad+14}" y="${H-36}">Income</text>
+    <rect x="${pad+70}" y="${H-44}" width="9" height="9" rx="2" style="fill:var(--red)"/><text x="${pad+84}" y="${H-36}">Expenses</text>
+  </svg>`;
+}
