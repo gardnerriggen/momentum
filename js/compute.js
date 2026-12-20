@@ -1,13 +1,16 @@
+const isTransferCat = c => (typeof TRANSFER_CATS!=='undefined' && TRANSFER_CATS.includes(c));
 /* ---------------- derived numbers ---------------- */
 function monthTx(k){ return DATA.transactions.filter(t=>monthKey(t.date)===k); }
 function sums(list){ const inc=list.filter(t=>t.type==='income').reduce((a,t)=>a+t.amount,0);
-  const exp=list.filter(t=>t.type==='expense').reduce((a,t)=>a+t.amount,0);
+  const exp=list.filter(t=>t.type==='expense'&&!isTransferCat(t.category)).reduce((a,t)=>a+t.amount,0);
   return {inc,exp,net:inc-exp}; }
 function savingsNow(){ const s=sums(DATA.transactions);
   return Number(DATA.settings.startingSavings||0)+s.net; }
 function spentByCat(k){ const m={};
-  monthTx(k).filter(t=>t.type==='expense').forEach(t=>m[t.category]=(m[t.category]||0)+t.amount);
+  monthTx(k).filter(t=>t.type==='expense'&&!isTransferCat(t.category)).forEach(t=>m[t.category]=(m[t.category]||0)+t.amount);
   return m; }
+function pocketOut(list){ return list.filter(t=>t.type==='expense'&&isTransferCat(t.category))
+  .reduce((a,t)=>a+t.amount,0); }
 function activityWeeks(){
   const wks=new Set();
   DATA.transactions.forEach(t=>wks.add(weekKey(t.date)));

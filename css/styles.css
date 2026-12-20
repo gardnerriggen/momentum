@@ -114,7 +114,7 @@ svg.chart text{fill:var(--muted); font-size:11px}
 
 /* import wizard */
 .imp-scroll{max-height:60vh; overflow:auto; border:1px solid var(--border); border-radius:10px}
-.imp-head,.imp-row{display:grid; grid-template-columns:28px 70px minmax(0,1fr) 140px 150px 56px; gap:8px;
+.imp-head,.imp-row{display:grid; grid-template-columns:28px 70px minmax(0,1fr) 176px 150px 56px; gap:8px;
   align-items:start; padding:8px 10px; font-size:13px; min-width:660px}
 .imp-head{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted);
   position:sticky; top:0; background:var(--card); border-bottom:1px solid var(--border); z-index:2}

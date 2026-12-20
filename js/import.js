@@ -113,8 +113,10 @@ function impPreview(){
     rows.push({date,amount:Math.round(amount*100)/100,type,desc,category:guessCategory(desc,type==='income'),include:true});
   }
   if(!rows.length){ IMP.rows2=[]; IMP.dupCount=0; return; }
-  const exist=new Set(DATA.transactions.map(dupKey)); const seen=new Set(); let dups=0;
-  rows.forEach(r=>{ const k=dupKey({acct:IMP.acct,date:r.date,type:r.type,amount:r.amount,note:r.desc});
+  const exist=new Set(); DATA.transactions.forEach(t=>{ exist.add(dupKey(t)); if(t.srcKey) exist.add(t.srcKey); });
+  const seen=new Set(); let dups=0;
+  rows.forEach(r=>{ r.srcKey=dupKey({acct:IMP.acct,date:r.date,type:r.type,amount:r.amount,note:r.desc});
+    r.dup=exist.has(r.srcKey)||seen.has(r.srcKey); if(r.dup){dups++;r.include=false;} seen.add(r.srcKey); });
     r.dup=exist.has(k)||seen.has(k); if(r.dup){dups++;r.include=false;} seen.add(k); });
   IMP.rows2=rows; IMP.dupCount=dups;
 }
@@ -132,8 +134,9 @@ function impShowRows(){
         <input type="checkbox" ${r.include?'checked':''} onchange="impToggle(${i})">
         <span>${r.date.slice(5)}</span>
         <span class="imp-desc" title="${esc(r.desc)}">${esc(r.desc)}</span>
-        <span class="amt ${r.type==='income'?'in':'out'}">${r.type==='income'?'+':'−'}${usd(r.amount)}
-          <button class="flip" onclick="impFlip(${i})" title="Switch income/expense">${r.type==='income'?'→exp':'→inc'}</button></span>
+                <span class="amt ${r.type==='income'?'in':'out'}">${r.type==='income'?'+':'−'}${usd(r.amount)}
+          <button class="flip" onclick="impFlip(${i})" title="Switch income/expense">${r.type==='income'?'→exp':'→inc'}</button>
+          ${r.type==='expense'&&!r.isSplit?`<button class="flip" onclick="impSplit(${i})" title="Split out pocket money">✂</button>`:''}</span>
         <select onchange="impCat(${i},this.value)" style="padding:4px 6px;font-size:12px">
           ${DATA.categories[r.type].map(c=>`<option ${c===r.category?'selected':''}>${esc(c)}</option>`).join('')}</select>
         <span class="dupflag" title="Already in your records (same account, date, amount, description)">${r.dup?'⚠ dup':''}</span>
@@ -155,14 +158,25 @@ function impUpdateCount(){ const n=IMP.rows2.filter(r=>r.include).length;
 function impSave(){
   const sel=IMP.rows2.filter(r=>r.include);
   sel.forEach(r=>DATA.transactions.push({id:uid(),date:r.date,type:r.type,
-    category:r.category,amount:r.amount,note:r.desc,acct:IMP.acct}));
+    category:r.category,amount:r.amount,note:r.desc,acct:IMP.acct,srcKey:r.srcKey}));
   closeModal(); queueSave(); VIEW='money'; render();
   alert(`Imported ${sel.length} transaction${sel.length!==1?'s':''} to "${IMP.acct}"${IMP.dupCount?` (${IMP.dupCount} duplicates skipped)`:''}.`);
 }
 
 /* ---------------- budget worksheet import ---------------- */
 const BUD={rows:[],total:null};
-
+function impSplit(i){
+  const r=IMP.rows2[i]; if(!r||r.type!=='expense') return;
+  const v=prompt(`Split out how much of ${usd(r.amount)} to Pocket money?`, Math.min(r.amount,40));
+  if(v==null) return;
+  const amt=Math.round((parseFloat(v)||0)*100)/100;
+  if(!(amt>0)||amt>=r.amount) return alert('Enter an amount greater than 0 and less than the full amount.');
+  const part={date:r.date, amount:amt, type:'expense', desc:r.desc+' (cash back)', category:'Pocket money',
+    include:r.include, dup:r.dup, srcKey:r.srcKey, isSplit:true};
+  r.amount=Math.round((r.amount-amt)*100)/100; r.isSplit=true;
+  IMP.rows2.splice(i+1,0,part);
+  impShowRows();
+}
 function openBudgetImport(){
   $('modalBody').style.width='min(1080px,100%)';
   $('modalBody').innerHTML=`

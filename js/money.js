@@ -95,7 +95,7 @@ function viewMoney(){
       </span>
     </div>
     <div class="grid c2" style="margin-top:12px">
-      ${DATA.categories.expense.map(c=>{ const spent=cats[c]||0, b=Number(budgets[c]||0);
+            ${DATA.categories.expense.filter(c=>!isTransferCat(c)).map(c=>{ const spent=cats[c]||0, b=Number(budgets[c]||0);
         const pct=b>0?Math.min(150,Math.round(spent/b*100)):0;
         const m=meta[c];
         return `<div style="margin-bottom:10px">
@@ -126,7 +126,8 @@ function viewMoney(){
       ${goal>0?` — <b>${savPct}%</b> of ${usd(goal)}`:' (set a goal above)'}</span>
     </div>
     ${goal>0?`<div class="bar ${savPct>=100?'ok':''}" style="margin-top:8px"><i style="width:${savPct}%"></i></div>`:''}
-        <p class="sub" style="margin-top:8px">Savings = starting balance + all logged income − all logged expenses. Update weekly and watch it climb.</p>
+            <p class="sub" style="margin-top:8px">Savings = starting balance + all logged income − all logged expenses. Pocket-money withdrawals aren't spending — log what the cash buys as expenses and totals stay right.</p>
+    ${pocketOut(R_on?list:monthTx(MONTH))?`<p class="sub" style="margin-top:4px">💵 Pocket money taken out this ${R_on?'range':'month'}: <b>${usd(pocketOut(R_on?list:monthTx(MONTH)))}</b></p>`:''}
   </div>
 
   <div class="card" style="margin-top:14px">

@@ -11,3 +11,6 @@ const HORIZONS = {
   short:    {label:"Short-term (within 1 year)", dot:"#6d4aff"},
   long:     {label:"Long-term (within 5 years)", dot:"#0ea5e9"}
 };
+// Categories treated as transfers (money moved, not spent): excluded from
+// spending totals and budgets. Log what the cash buys as normal expenses.
+const TRANSFER_CATS = ["Pocket money"];

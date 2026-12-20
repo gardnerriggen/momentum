@@ -10,7 +10,7 @@ function defaults(){ return {
     budgets:{"Housing":1500,"Groceries":700,"Transport":250,"Utilities":220,"Dining":300,"Entertainment":150,"Health":120,"Other":200},
     budgetMeta:{}, dismissedAlerts:{}, accounts:[] },
   categories:{ income:["Salary","Side income","Other"],
-    expense:["Housing","Groceries","Transport","Utilities","Dining","Entertainment","Health","Other"] },
+    expense:["Housing","Groceries","Transport","Utilities","Dining","Entertainment","Health","Pocket money","Other"] },
   transactions:[], goals:[], tasks:[]
 };}
 
@@ -38,6 +38,7 @@ function normalize(raw){
       a.history=[{date:a.asOf||todayISO(),balance:Number(a.balance||0)}];
   });
   d.categories  = Object.assign(d.categories, r.categories||{});
+  if(!d.categories.expense.includes('Pocket money')) d.categories.expense.push('Pocket money');
   d.transactions= Array.isArray(r.transactions)?r.transactions:[];
   d.goals       = Array.isArray(r.goals)?r.goals:[];
   d.tasks       = Array.isArray(r.tasks)?r.tasks:[];
