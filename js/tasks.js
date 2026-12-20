@@ -30,6 +30,7 @@ function taskHTML(t,deletable){
     <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')">
     <div class="grow txt"><span>${esc(t.title)}</span>
       ${g?` <span class="sub" style="font-size:12px">· 🎯 ${esc(g.title)}</span>`:''}</div>
+    ${deletable?`<button class="del" onclick="editTask('${t.id}')" title="Edit">✎</button>`:''}
     ${deletable?`<button class="del" onclick="delTask('${t.id}')">✕</button>`:''}
   </div>`;
 }
@@ -44,3 +45,34 @@ function toggleTask(id){
   queueSave(); render();
 }
 function delTask(id){ DATA.tasks=DATA.tasks.filter(t=>t.id!==id); queueSave(); render(); }
+function editTask(id){
+  const t=DATA.tasks.find(x=>x.id===id); if(!t)return;
+  $('modalBody').innerHTML=`
+    <h2>Edit task</h2>
+    <div class="field"><label>Task</label>
+      <input id="etTitle" value="${esc(t.title)}" placeholder="What needs doing?"></div>
+    <div class="row" style="margin-top:10px">
+      <div class="field grow"><label>Linked goal</label>
+        <select id="etGoal"><option value="">No linked goal</option>
+          ${DATA.goals.map(g=>`<option value="${g.id}" ${g.id===t.goalId?'selected':''}>${esc(g.title)}</option>`).join('')}</select></div>
+      <div class="field"><label>Status</label>
+        <select id="etDone">
+          <option value="0" ${!t.done?'selected':''}>Open</option>
+          <option value="1" ${t.done?'selected':''}>Done</option></select></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn grow" onclick="saveTaskEdit('${id}')">Save</button>
+      <button class="btn ghost" onclick="closeModal()">Cancel</button>
+    </div>`;
+  $('modal').classList.remove('hidden');
+  $('etTitle').focus();
+}
+function saveTaskEdit(id){
+  const t=DATA.tasks.find(x=>x.id===id); if(!t)return;
+  const title=$('etTitle').value.trim();
+  if(!title) return alert('Give the task a name.');
+  t.title=title; t.goalId=$('etGoal').value||null;
+  const done=$('etDone').value==='1';
+  if(done!==t.done){ t.done=done; t.completedAt=done?new Date().toISOString():null; }
+  closeModal(); queueSave(); render();
+}
