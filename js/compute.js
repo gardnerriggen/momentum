@@ -71,7 +71,24 @@ function achievements(){
 function accountsTotal(){
   return (DATA.settings.accounts||[]).reduce((a,x)=>a+Number(x.balance||0),0);
 }
+function monthEndOf(k){
+  const [y,m]=k.split('-').map(Number);
+  const d=new Date(y,m,0);                                   // day 0 of next month = last day of this one
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function accountBalanceAt(a, monthEnd){
+  const h=(Array.isArray(a.history)&&a.history.length)
+    ? a.history.slice().sort((x,y)=>x.date.localeCompare(y.date))
+    : [{date:a.asOf||'0000-01-01', balance:Number(a.balance||0)}];
+  let bal=h[0].balance;                                      // before the first snapshot: carry the earliest back
+  for(const s of h){ if(s.date<=monthEnd) bal=s.balance; else break; }
+  return Number(bal||0);
+}
 function netWorthSeries(n){
-  const base=accountsTotal();
-  return savingsSeries(n).map(s=>({...s, value:s.value+base}));
+  const accs=DATA.settings.accounts||[];
+  return savingsSeries(n).map(s=>{
+    const end=monthEndOf(s.month);
+    const a=accs.reduce((t,x)=>t+accountBalanceAt(x,end),0);
+    return {...s, value:s.value+a};
+  });
 }

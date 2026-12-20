@@ -151,13 +151,22 @@ function viewMoney(){
 function addAccount(){
   const name=$('acctName').value.trim();
   if(!name) return alert('Give the account a name.');
-  const bal=parseFloat($('acctBal').value)||0;
-  (DATA.settings.accounts||(DATA.settings.accounts=[])).push({id:uid(),name,balance:Math.round(bal*100)/100,asOf:todayISO()});
+  const bal=Math.round((parseFloat($('acctBal').value)||0)*100)/100;
+  (DATA.settings.accounts||(DATA.settings.accounts=[])).push({
+    id:uid(), name, balance:bal, asOf:todayISO(),
+    history:[{date:todayISO(), balance:bal}]
+  });
   queueSave(); render();
 }
 function acctField(id,k,v){
   const a=(DATA.settings.accounts||[]).find(x=>x.id===id); if(!a)return;
-  if(k==='balance'){ a.balance=Number(v)||0; a.asOf=todayISO(); } else a.name=v.trim()||a.name;
+  if(k==='balance'){
+    a.balance=Number(v)||0; a.asOf=todayISO();
+    a.history=Array.isArray(a.history)?a.history:[];
+    const last=a.history[a.history.length-1];
+    if(last && last.date===a.asOf) last.balance=a.balance;   // one snapshot per day
+    else a.history.push({date:a.asOf, balance:a.balance});
+  } else a.name=v.trim()||a.name;
   queueSave(); render();
 }
 function delAccount(id){

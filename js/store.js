@@ -33,6 +33,10 @@ function normalize(raw){
   d.settings.budgetMeta = Object.assign({}, (r.settings||{}).budgetMeta||{});
   d.settings.dismissedAlerts = Object.assign({}, (r.settings||{}).dismissedAlerts||{});
   d.settings.accounts = Array.isArray((r.settings||{}).accounts) ? (r.settings||{}).accounts : [];
+  d.settings.accounts.forEach(a=>{
+    if(!Array.isArray(a.history) || !a.history.length)
+      a.history=[{date:a.asOf||todayISO(),balance:Number(a.balance||0)}];
+  });
   d.categories  = Object.assign(d.categories, r.categories||{});
   d.transactions= Array.isArray(r.transactions)?r.transactions:[];
   d.goals       = Array.isArray(r.goals)?r.goals:[];
