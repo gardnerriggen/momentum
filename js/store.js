@@ -51,9 +51,14 @@ async function pushNow(){
   if(!dirty || !db) return; dirty=false;
   const payload = JSON.parse(JSON.stringify(DATA)); const savedAt = payload.__savedAt; delete payload.__savedAt;
   try{
-    await db.from('dashboard_data').upsert({user_id:UID, data:payload, updated_at:savedAt||new Date().toISOString()});
+    const {error} = await db.from('dashboard_data')
+      .upsert({user_id:UID, data:payload, updated_at:savedAt||new Date().toISOString()});
+    if(error) throw error;
     $('syncNote') && ($('syncNote').textContent='✓ synced to cloud');
-  }catch(e){ dirty=true; $('syncNote') && ($('syncNote').textContent='⚠️ sync failed — will retry'); }
+  }catch(e){
+    dirty=true;
+    $('syncNote') && ($('syncNote').textContent='⚠️ sync failed: '+(e.message||e));
+  }
 }
 addEventListener('beforeunload',()=>{ if(dirty)pushNow(); });
 addEventListener('focus',()=>{ if(!db||!UID)return; if(Date.now()-lastPull>60000 && !dirty) pullCloud(true); });
@@ -72,8 +77,9 @@ async function pullCloud(silent){
 async function signIn(){
   if(!db){ enterLocal(); return; }
   $('aErr').textContent='';
-  const {error} = await db.auth.signInWithPassword({email:$('aEmail').value.trim(),password:$('aPass').value});
+  const {data, error} = await db.auth.signInWithPassword({email:$('aEmail').value.trim(),password:$('aPass').value});
   if(error) return $('aErr').textContent = error.message;
+  await bootstrap(data.session);
 }
 async function signUp(){
   if(!db){ enterLocal(); return; }
