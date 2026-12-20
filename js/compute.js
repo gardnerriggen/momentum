@@ -28,3 +28,42 @@ function thisWeekActivity(){
   const td=DATA.tasks.filter(t=>t.done&&t.completedAt&&weekKey(t.completedAt.slice(0,10))===wk).length;
   return {tx,td};
 }
+/* ---------------- alerts (>=90%, dismissible per month) ---------------- */
+function alertsFor(k){
+  const cats=spentByCat(k), budgets=DATA.settings.budgets||{};
+  const dismissed=(DATA.settings.dismissedAlerts||{})[k]||[];
+  const out=[];
+  Object.keys(budgets).forEach(c=>{
+    const b=Number(budgets[c]||0); if(b<=0||dismissed.includes(c)) return;
+    const spent=cats[c]||0, pct=Math.round(spent/b*100);
+    if(pct>=90) out.push({cat:c,spent,budget:b,pct,level:pct>100?'over':'warn'});
+  });
+  return out.sort((a,b)=>b.pct-a.pct);
+}
+function dismissAlertIdx(i){
+  const a=alertsFor(MONTH)[i]; if(!a) return;
+  const da=DATA.settings.dismissedAlerts||(DATA.settings.dismissedAlerts={});
+  const arr=da[MONTH]||(da[MONTH]=[]);
+  if(!arr.includes(a.cat)) arr.push(a.cat);
+  queueSave(); render();
+}
+
+/* ---------------- savings over time ---------------- */
+function savingsSeries(n){
+  const months=[]; let k=MONTH;
+  for(let i=0;i<n;i++){ months.unshift(k); k=shiftMonth(k,-1); }
+  const base=Number(DATA.settings.startingSavings||0);
+  return months.map(m=>{
+    const net=DATA.transactions.filter(t=>monthKey(t.date)<=m)
+      .reduce((s,t)=>s+(t.type==='income'?t.amount:-t.amount),0);
+    return {month:m,label:monthLabel(m),value:base+net};
+  });
+}
+
+/* ---------------- achievements ---------------- */
+function achievements(){
+  const out=[];
+  DATA.tasks.forEach(t=>{ if(t.done) out.push({type:'task',title:t.title,date:(t.completedAt||'').slice(0,10)}); });
+  DATA.goals.forEach(g=>{ if(g.progress>=100) out.push({type:'goal',title:g.title,date:(g.completedAt||'').slice(0,10)}); });
+  return out.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+}

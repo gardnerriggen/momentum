@@ -41,7 +41,10 @@ function goalHTML(g){
 }
 function liveGoal(id,v){ $('gp-'+id).textContent=v+'%'; }
 function saveGoalProgress(id,v){ const g=DATA.goals.find(x=>x.id===id); if(!g)return;
-  g.progress=Number(v); queueSave(); if(g.progress>=100||DATA.tasks.some(t=>t.goalId===id)) render(); }
+  g.progress=Number(v);
+  if(g.progress>=100 && !g.completedAt) g.completedAt=todayISO();
+  if(g.progress<100) g.completedAt=null;
+  queueSave(); if(g.progress>=100||DATA.tasks.some(t=>t.goalId===id)) render(); }
 function delGoal(id){
   const g=DATA.goals.find(x=>x.id===id);
   if(!confirm('Delete goal "'+(g?g.title:'')+'" and unlink its tasks?')) return;
@@ -83,7 +86,8 @@ function saveGoalModal(id){
   if(!title) return alert('Give your goal a title.');
   const rec={id:id||uid(),title,horizon:$('gHorizon').value,priority:$('gPriority').value,
     progress:0,due:$('gDue').value,target:Number($('gTarget').value)||0,note:$('gNote').value.trim()};
-  if(id){ const old=DATA.goals.find(x=>x.id===id); rec.progress=old.progress; DATA.goals=DATA.goals.map(x=>x.id===id?rec:x); }
+    if(id){ const old=DATA.goals.find(x=>x.id===id); rec.progress=old.progress; rec.completedAt=old.completedAt||null;
+    DATA.goals=DATA.goals.map(x=>x.id===id?rec:x); }
   else DATA.goals.push(rec);
   closeModal(); queueSave(); render();
 }

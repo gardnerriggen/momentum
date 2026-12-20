@@ -7,7 +7,7 @@ const SUPABASE_URL      = "https://ishkhnwybmwxlkhcifao.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_RI8xE2gjDXr1LcZ4a_aq6g_mXF9Z2Iz";
 
 const HORIZONS = {
-  immediate:{label:"Immediate (this month)", dot:"#f97316"},
-  short:    {label:"Short-term (this year)", dot:"#6d4aff"},
-  long:     {label:"Long-term (1yr+)",       dot:"#0ea5e9"}
+  immediate:{label:"Immediate (next 90 days)",   dot:"#f97316"},
+  short:    {label:"Short-term (within 1 year)", dot:"#6d4aff"},
+  long:     {label:"Long-term (within 5 years)", dot:"#0ea5e9"}
 };

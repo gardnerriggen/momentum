@@ -8,7 +8,7 @@ let DATA=null, UID=null, VIEW='overview', MONTH=thisMonth();
 function defaults(){ return {
   settings:{ startingSavings:0, savingsGoal:0,
     budgets:{"Housing":1500,"Groceries":700,"Transport":250,"Utilities":220,"Dining":300,"Entertainment":150,"Health":120,"Other":200},
-    budgetMeta:{} },
+    budgetMeta:{}, dismissedAlerts:{} },
   categories:{ income:["Salary","Side income","Other"],
     expense:["Housing","Groceries","Transport","Utilities","Dining","Entertainment","Health","Other"] },
   transactions:[], goals:[], tasks:[]
@@ -20,7 +20,8 @@ function seed(){ const d=defaults();
     {id:uid(),title:"Save first $1,000 toward emergency fund",horizon:'short',priority:'high',progress:40,due:'',target:0,note:''},
     {id:uid(),title:"Own a home",horizon:'long',priority:'medium',progress:5,due:'',target:0,note:''}
   ];
-  d.tasks=[{id:uid(),title:"Log this week's transactions",done:false,goalId:d.goals[0].id,createdAt:todayISO(),completedAt:null}];
+  d.tasks=[{id:uid(),title:"Log this week's transactions",done:false,goalId:d.goals[0].id,
+    priority:'high',due:'',createdAt:todayISO(),completedAt:null}];
   return d;
 }
 
@@ -30,6 +31,7 @@ function normalize(raw){
   d.settings    = Object.assign(d.settings, r.settings||{});
   d.settings.budgets    = Object.assign(defaults().settings.budgets, (r.settings||{}).budgets||{});
   d.settings.budgetMeta = Object.assign({}, (r.settings||{}).budgetMeta||{});
+  d.settings.dismissedAlerts = Object.assign({}, (r.settings||{}).dismissedAlerts||{});
   d.categories  = Object.assign(d.categories, r.categories||{});
   d.transactions= Array.isArray(r.transactions)?r.transactions:[];
   d.goals       = Array.isArray(r.goals)?r.goals:[];

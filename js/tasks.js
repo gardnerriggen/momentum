@@ -9,6 +9,10 @@ function viewTasks(){
     <div class="row">
       <input type="text" id="tTitle" placeholder="What needs doing?" class="grow"
         onkeydown="if(event.key==='Enter')addTask()">
+      <select id="tPriority" title="Priority">
+        <option value="high">high</option><option value="normal" selected>normal</option><option value="low">low</option>
+      </select>
+      <input type="date" id="tDue" title="Due date (optional)">
       <select id="tGoal"><option value="">No linked goal</option>
         ${DATA.goals.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select>
       <button class="btn sm" onclick="addTask()">Add</button>
@@ -26,17 +30,24 @@ function viewTasks(){
 }
 function taskHTML(t,deletable){
   const g=t.goalId?DATA.goals.find(x=>x.id===t.goalId):null;
+  const pr=t.priority||'normal';
+  const overdue=t.due&&!t.done&&t.due<todayISO();
   return `<div class="task ${t.done?'done':''}">
     <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')">
-    <div class="grow txt"><span>${esc(t.title)}</span>
-      ${g?` <span class="sub" style="font-size:12px">· 🎯 ${esc(g.title)}</span>`:''}</div>
+    <div class="grow txt">
+      <span>${esc(t.title)}</span>
+      ${pr!=='normal'?`<span class="tag ${pr==='high'?'high':'low'}" style="margin-left:6px">${pr}</span>`:''}
+      ${t.due?`<span class="sub" style="font-size:12px;margin-left:6px;${overdue?'color:var(--red)':''}">due ${esc(t.due)}</span>`:''}
+      ${g?` <span class="sub" style="font-size:12px">· 🎯 ${esc(g.title)}</span>`:''}
+    </div>
     ${deletable?`<button class="del" onclick="editTask('${t.id}')" title="Edit">✎</button>`:''}
     ${deletable?`<button class="del" onclick="delTask('${t.id}')">✕</button>`:''}
   </div>`;
 }
 function addTask(){
   const title=$('tTitle').value.trim(); if(!title)return;
-  DATA.tasks.push({id:uid(),title,done:false,goalId:$('tGoal').value||null,createdAt:todayISO(),completedAt:null});
+  DATA.tasks.push({id:uid(),title,done:false,goalId:$('tGoal').value||null,
+    priority:$('tPriority').value,due:$('tDue').value||'',createdAt:todayISO(),completedAt:null});
   $('tTitle').value=''; queueSave(); render();
 }
 function toggleTask(id){
@@ -55,6 +66,13 @@ function editTask(id){
       <div class="field grow"><label>Linked goal</label>
         <select id="etGoal"><option value="">No linked goal</option>
           ${DATA.goals.map(g=>`<option value="${g.id}" ${g.id===t.goalId?'selected':''}>${esc(g.title)}</option>`).join('')}</select></div>
+      <div class="field"><label>Priority</label>
+        <select id="etPriority">${['high','normal','low'].map(p=>
+          `<option ${(t.priority||'normal')===p?'selected':''}>${p}</option>`).join('')}</select></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div class="field grow"><label>Due date (optional)</label>
+        <input type="date" id="etDue" value="${t.due||''}"></div>
       <div class="field"><label>Status</label>
         <select id="etDone">
           <option value="0" ${!t.done?'selected':''}>Open</option>
@@ -72,6 +90,7 @@ function saveTaskEdit(id){
   const title=$('etTitle').value.trim();
   if(!title) return alert('Give the task a name.');
   t.title=title; t.goalId=$('etGoal').value||null;
+  t.priority=$('etPriority').value; t.due=$('etDue').value||'';
   const done=$('etDone').value==='1';
   if(done!==t.done){ t.done=done; t.completedAt=done?new Date().toISOString():null; }
   closeModal(); queueSave(); render();
