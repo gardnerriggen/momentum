@@ -49,7 +49,7 @@ function dupKey(t){ return `${t.acct||''}|${t.date}|${t.type}|${Math.round((t.am
 
 function openImport(){
   const accts=[...new Set(DATA.transactions.map(t=>t.acct).filter(Boolean))];
-  $('modalBody').style.width='min(760px,100%)';
+  $('modalBody').style.width='min(1080px,100%)';
   $('modalBody').innerHTML=`
     <h2>Import transactions</h2>
     <div class="field"><label>Account name (used for duplicate detection & history)</label>
@@ -164,7 +164,7 @@ function impSave(){
 const BUD={rows:[],total:null};
 
 function openBudgetImport(){
-  $('modalBody').style.width='min(760px,100%)';
+  $('modalBody').style.width='min(1080px,100%)';
   $('modalBody').innerHTML=`
     <h2>Import budget worksheet</h2>
     <p class="sub" style="margin-bottom:12px">Load your monthly budget from a CSV with
