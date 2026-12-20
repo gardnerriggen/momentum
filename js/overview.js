@@ -39,6 +39,7 @@ function viewOverview(){
         <b style="color:${mm.net>=0?'var(--green)':'var(--red)'}">${mm.net>=0?'+':''}${usd(mm.net)}</b>
       </div>
       <div class="sub">${usd(mm.inc)} in · ${usd(mm.exp)} out</div>
+      ${accTot?`<div class="sub" style="margin-top:8px">Other accounts ${usd(accTot)} · total savings + accounts <b>${usd(sav+accTot)}</b></div>`:''}
     </div>
 
     <div class="card">
@@ -162,27 +163,35 @@ function achievementsHTML(){
 }
 
 function savingsChart(){
-  const series=savingsSeries(6);
-  const W=560,H=200,padL=52,padR=14,padT=14,padB=28;
-  const vals=series.map(s=>s.value);
+  const sav=savingsSeries(6), tot=netWorthSeries(6);
+  const W=560,H=210,padL=52,padR=14,padT=14,padB=28;
+  const vals=[...sav.map(s=>s.value),...tot.map(s=>s.value)];
   let min=Math.min(...vals), max=Math.max(...vals);
   if(max===min){ min-=1; max+=1; }
-  const innerW=W-padL-padR, innerH=H-padT-padB;
-  const x=i=>padL+(innerW*(series.length>1?i/(series.length-1):0));
+  const innerW=W-padL-padR, innerH=H-padT-padB-10;
+  const x=i=>padL+(innerW*(sav.length>1?i/(sav.length-1):0));
   const y=v=>padT+innerH*(1-(v-min)/(max-min));
-  const pts=series.map((s,i)=>`${x(i).toFixed(1)},${y(s.value).toFixed(1)}`).join(' ');
+  const line=a=>a.map((s,i)=>`${x(i).toFixed(1)},${y(s.value).toFixed(1)}`).join(' ');
   let grid='',dots='',labels='';
   [0,0.5,1].forEach(f=>{ const v=min+(max-min)*f, yy=y(v);
     grid+=`<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="var(--border)" stroke-dasharray="3 4"/>`+
       `<text x="6" y="${yy+4}">${usd(Math.round(v))}</text>`; });
-  series.forEach((s,i)=>{
-    dots+=`<circle cx="${x(i).toFixed(1)}" cy="${y(s.value).toFixed(1)}" r="3.5" style="fill:var(--accent)"/>`;
+  sav.forEach((s,i)=>{
+    dots+=`<circle cx="${x(i).toFixed(1)}" cy="${y(tot[i].value).toFixed(1)}" r="3.5" style="fill:var(--accent)"/>`;
     labels+=`<text x="${x(i).toFixed(1)}" y="${H-8}" text-anchor="middle">${s.label.split(' ')[0]}</text>`;
   });
   return `<svg class="chart" viewBox="0 0 ${W} ${H}">
     ${grid}
-    <polyline points="${pts}" fill="none" style="stroke:var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${accountsTotal()?`<polyline points="${line(sav)}" fill="none" style="stroke:var(--muted)" stroke-width="1.5"
+      stroke-dasharray="5 4" stroke-linejoin="round"/>`:''}
+    <polyline points="${line(tot)}" fill="none" style="stroke:var(--accent)" stroke-width="2.5"
+      stroke-linejoin="round" stroke-linecap="round"/>
     ${dots}${labels}
+    <line x1="${padL}" y1="${padT-6}" x2="${padL+16}" y2="${padT-6}" style="stroke:var(--accent)" stroke-width="2.5"/>
+    <text x="${padL+20}" y="${padT-2}">${accountsTotal()?'Savings + accounts':'Savings'}</text>
+    ${accountsTotal()?`<line x1="${padL+110}" y1="${padT-6}" x2="${padL+126}" y2="${padT-6}"
+      style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <text x="${padL+130}" y="${padT-2}">Savings only</text>`:''}
   </svg>`;
 }
 function sixMonthChart(){
@@ -193,6 +202,7 @@ function sixMonthChart(){
   const W=560,H=200,pad=42,bw=(W-pad*2)/rows.length;
   const y=v=>H-24-(v/max)*(H-52);
   const lbl=n=>n>=1000?(n/1000).toFixed(1).replace('.0','')+'k':n;
+  const accTot=accountsTotal();
   let bars='',labels='',axis='';
   rows.forEach((r,i)=>{
     const x=pad+i*bw;

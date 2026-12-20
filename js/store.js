@@ -8,7 +8,7 @@ let DATA=null, UID=null, VIEW='overview', MONTH=thisMonth();
 function defaults(){ return {
   settings:{ startingSavings:0, savingsGoal:0,
     budgets:{"Housing":1500,"Groceries":700,"Transport":250,"Utilities":220,"Dining":300,"Entertainment":150,"Health":120,"Other":200},
-    budgetMeta:{}, dismissedAlerts:{} },
+    budgetMeta:{}, dismissedAlerts:{}, accounts:[] },
   categories:{ income:["Salary","Side income","Other"],
     expense:["Housing","Groceries","Transport","Utilities","Dining","Entertainment","Health","Other"] },
   transactions:[], goals:[], tasks:[]
@@ -32,6 +32,7 @@ function normalize(raw){
   d.settings.budgets    = Object.assign(defaults().settings.budgets, (r.settings||{}).budgets||{});
   d.settings.budgetMeta = Object.assign({}, (r.settings||{}).budgetMeta||{});
   d.settings.dismissedAlerts = Object.assign({}, (r.settings||{}).dismissedAlerts||{});
+  d.settings.accounts = Array.isArray((r.settings||{}).accounts) ? (r.settings||{}).accounts : [];
   d.categories  = Object.assign(d.categories, r.categories||{});
   d.transactions= Array.isArray(r.transactions)?r.transactions:[];
   d.goals       = Array.isArray(r.goals)?r.goals:[];

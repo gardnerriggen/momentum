@@ -126,9 +126,45 @@ function viewMoney(){
       ${goal>0?` — <b>${savPct}%</b> of ${usd(goal)}`:' (set a goal above)'}</span>
     </div>
     ${goal>0?`<div class="bar ${savPct>=100?'ok':''}" style="margin-top:8px"><i style="width:${savPct}%"></i></div>`:''}
-    <p class="sub" style="margin-top:8px">Savings = starting balance + all logged income − all logged expenses. Update weekly and watch it climb.</p>
+        <p class="sub" style="margin-top:8px">Savings = starting balance + all logged income − all logged expenses. Update weekly and watch it climb.</p>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Other accounts (manual balances)</h3>
+    <p class="sub" style="margin-bottom:10px">Balances you check yourself — retirement, investments. Update them whenever you like; they show on the Overview chart.</p>
+    ${(DATA.settings.accounts||[]).map(a=>`<div class="row" style="margin-bottom:8px">
+      <input value="${esc(a.name)}" onchange="acctField('${a.id}','name',this.value)" style="min-width:130px" class="grow">
+      <input type="number" min="0" step="0.01" value="${a.balance}" onchange="acctField('${a.id}','balance',this.value)"
+        style="width:120px" title="Current balance">
+      <span class="sub" style="min-width:96px">as of ${esc(a.asOf||'—')}</span>
+      <button class="del" onclick="delAccount('${a.id}')" title="Remove account">✕</button>
+    </div>`).join('')}
+    <div class="row">
+      <input id="acctName" placeholder="Account name (e.g. Roth IRA)" class="grow">
+      <input id="acctBal" type="number" min="0" step="0.01" placeholder="Balance $" style="width:130px">
+      <button class="btn sm" onclick="addAccount()">Add account</button>
+    </div>
   </div>
   <div class="sync" id="syncNote">${db?'':'local-only mode'}</div>`;
+}
+
+function addAccount(){
+  const name=$('acctName').value.trim();
+  if(!name) return alert('Give the account a name.');
+  const bal=parseFloat($('acctBal').value)||0;
+  (DATA.settings.accounts||(DATA.settings.accounts=[])).push({id:uid(),name,balance:Math.round(bal*100)/100,asOf:todayISO()});
+  queueSave(); render();
+}
+function acctField(id,k,v){
+  const a=(DATA.settings.accounts||[]).find(x=>x.id===id); if(!a)return;
+  if(k==='balance'){ a.balance=Number(v)||0; a.asOf=todayISO(); } else a.name=v.trim()||a.name;
+  queueSave(); render();
+}
+function delAccount(id){
+  const a=(DATA.settings.accounts||[]).find(x=>x.id===id);
+  if(!confirm('Remove account "'+(a?a.name:'')+'" from the dashboard? (Your bank still has it — this only removes it here.)')) return;
+  DATA.settings.accounts=DATA.settings.accounts.filter(x=>x.id!==id);
+  queueSave(); render();
 }
 function fillCats(){
   const type=$('txType').value;

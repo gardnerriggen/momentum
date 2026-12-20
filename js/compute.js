@@ -67,3 +67,11 @@ function achievements(){
   DATA.goals.forEach(g=>{ if(g.progress>=100) out.push({type:'goal',title:g.title,date:(g.completedAt||'').slice(0,10)}); });
   return out.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
 }
+/* ---------------- manual accounts (e.g. retirement IRA) ---------------- */
+function accountsTotal(){
+  return (DATA.settings.accounts||[]).reduce((a,x)=>a+Number(x.balance||0),0);
+}
+function netWorthSeries(n){
+  const base=accountsTotal();
+  return savingsSeries(n).map(s=>({...s, value:s.value+base}));
+}
