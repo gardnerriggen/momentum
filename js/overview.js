@@ -15,6 +15,7 @@ function viewOverview(){
   const wk=thisWeekActivity(), act=wk.tx+wk.td;
   const mm=sums(monthTx(MONTH)), sav=savingsNow(), goal=Number(DATA.settings.savingsGoal||0);
   const savPct = goal>0 ? Math.min(100,Math.round(sav/goal*100)) : 0;
+  const accTot=accountsTotal();
   const open=openTasksByPriority(), top=open.slice(0,5);
   const alerts=alertsFor(MONTH);
 
