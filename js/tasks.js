@@ -1,6 +1,7 @@
 /* ---------------- TASKS ---------------- */
 /* remembers the last-used priority/goal for the new-task form */
 let TASK_DRAFT={priority:'normal', goalId:''};
+
 function viewTasks(){
   const f=window.__taskFilter||'open';
   const list=DATA.tasks.filter(t=>f==='all'||(f==='open'?!t.done:t.done))
@@ -20,6 +21,15 @@ function viewTasks(){
       <button class="btn sm" onclick="addTask()">Add</button>
     </div>
   </div>
+  <div class="row" style="margin-bottom:10px">
+    ${['open','done','all'].map(x=>`<button class="btn ${f===x?'':'ghost'} sm" onclick="window.__taskFilter='${x}';render()">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}
+    <div class="spacer"></div>
+    <span class="sub">${DATA.tasks.filter(t=>!t.done).length} open · ${DATA.tasks.filter(t=>t.done).length} done</span>
+  </div>
+  <div class="card">
+    ${list.map(t=>taskHTML(t,true)).join('') || `<div class="empty">${f==='open'?'🎉 No open tasks!':'No tasks to show.'}</div>`}
+  </div>
+  <div class="sync" id="syncNote">${db?'':'local-only mode'}</div>`;
 }
 function taskHTML(t,deletable){
   const g=t.goalId?DATA.goals.find(x=>x.id===t.goalId):null;
@@ -49,6 +59,7 @@ function addTask(){
 function toggleTask(id){
   const t=DATA.tasks.find(x=>x.id===id); t.done=!t.done;
   t.completedAt=t.done?new Date().toISOString():null;
+  if(t.done) celebrate();
   queueSave(); render();
 }
 function delTask(id){ DATA.tasks=DATA.tasks.filter(t=>t.id!==id); queueSave(); render(); }
@@ -90,10 +101,4 @@ function saveTaskEdit(id){
   const done=$('etDone').value==='1';
   if(done!==t.done){ t.done=done; t.completedAt=done?new Date().toISOString():null; }
   closeModal(); queueSave(); render();
-}
-function toggleTask(id){
-  const t=DATA.tasks.find(x=>x.id===id); t.done=!t.done;
-  t.completedAt=t.done?new Date().toISOString():null;
-  if(t.done) celebrate();
-  queueSave(); render();
 }
