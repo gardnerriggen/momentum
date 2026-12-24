@@ -1,4 +1,6 @@
 /* ---------------- TASKS ---------------- */
+/* remembers the last-used priority/goal for the new-task form */
+let TASK_DRAFT={priority:'normal', goalId:''};
 function viewTasks(){
   const f=window.__taskFilter||'open';
   const list=DATA.tasks.filter(t=>f==='all'||(f==='open'?!t.done:t.done))
@@ -9,24 +11,15 @@ function viewTasks(){
     <div class="row">
       <input type="text" id="tTitle" placeholder="What needs doing?" class="grow"
         onkeydown="if(event.key==='Enter')addTask()">
-      <select id="tPriority" title="Priority">
-        <option value="high">high</option><option value="normal" selected>normal</option><option value="low">low</option>
+      <select id="tPriority" title="Priority" onchange="TASK_DRAFT.priority=this.value">
+        ${['high','normal','low'].map(p=>`<option value="${p}" ${TASK_DRAFT.priority===p?'selected':''}>${p}</option>`).join('')}
       </select>
       <input type="date" id="tDue" title="Due date (optional)">
-      <select id="tGoal"><option value="">No linked goal</option>
-        ${DATA.goals.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('')}</select>
+      <select id="tGoal" onchange="TASK_DRAFT.goalId=this.value"><option value="">No linked goal</option>
+        ${DATA.goals.map(g=>`<option value="${g.id}" ${TASK_DRAFT.goalId===g.id?'selected':''}>${esc(g.title)}</option>`).join('')}</select>
       <button class="btn sm" onclick="addTask()">Add</button>
     </div>
   </div>
-  <div class="row" style="margin-bottom:10px">
-    ${['open','done','all'].map(x=>`<button class="btn ${f===x?'':'ghost'} sm" onclick="window.__taskFilter='${x}';render()">${x[0].toUpperCase()+x.slice(1)}</button>`).join('')}
-    <div class="spacer"></div>
-    <span class="sub">${DATA.tasks.filter(t=>!t.done).length} open · ${DATA.tasks.filter(t=>t.done).length} done</span>
-  </div>
-  <div class="card">
-    ${list.map(t=>taskHTML(t,true)).join('') || `<div class="empty">${f==='open'?'🎉 No open tasks!':'No tasks to show.'}</div>`}
-  </div>
-  <div class="sync" id="syncNote">${db?'':'local-only mode'}</div>`;
 }
 function taskHTML(t,deletable){
   const g=t.goalId?DATA.goals.find(x=>x.id===t.goalId):null;
@@ -46,9 +39,12 @@ function taskHTML(t,deletable){
 }
 function addTask(){
   const title=$('tTitle').value.trim(); if(!title)return;
-  DATA.tasks.push({id:uid(),title,done:false,goalId:$('tGoal').value||null,
-    priority:$('tPriority').value,due:$('tDue').value||'',createdAt:todayISO(),completedAt:null});
-  $('tTitle').value=''; queueSave(); render();
+  const priority=$('tPriority').value, goalId=$('tGoal').value||null;
+  TASK_DRAFT={priority, goalId:goalId||''};
+  DATA.tasks.push({id:uid(),title,done:false,goalId,priority,due:$('tDue').value||'',
+    createdAt:todayISO(),completedAt:null});
+  queueSave(); render();
+  const el=$('tTitle'); if(el){ el.focus(); el.scrollIntoView({block:'nearest'}); }
 }
 function toggleTask(id){
   const t=DATA.tasks.find(x=>x.id===id); t.done=!t.done;
