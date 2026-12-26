@@ -2,13 +2,7 @@
 const PRIORITY_RANK={high:0,normal:1,low:2};
 
 function openTasksByPriority(){
-  return DATA.tasks.filter(t=>!t.done).sort((a,b)=>{
-    const pr=PRIORITY_RANK[a.priority||'normal']-PRIORITY_RANK[b.priority||'normal'];
-    if(pr) return pr;
-    const da=a.due||'9999-12-31', db=b.due||'9999-12-31';
-    if(da!==db) return da<db?-1:1;
-    return (a.createdAt||'')<(b.createdAt||'')?-1:1;
-  });
+  return DATA.tasks.filter(t=>!t.done).sort(taskSort);
 }
 
 function viewOverview(){

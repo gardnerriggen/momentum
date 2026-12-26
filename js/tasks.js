@@ -5,7 +5,9 @@ let TASK_DRAFT={priority:'normal', goalId:''};
 function viewTasks(){
   const f=window.__taskFilter||'open';
   const list=DATA.tasks.filter(t=>f==='all'||(f==='open'?!t.done:t.done))
-    .sort((a,b)=>(a.done-b.done)||(b.createdAt<a.createdAt?-1:1));
+    .sort((a,b)=>{ if(a.done!==b.done) return a.done?1:-1;
+      if(a.done) return (b.completedAt||'').localeCompare(a.completedAt||'');
+      return taskSort(a,b); });
   return `
   <div class="card" style="margin-bottom:14px">
     <h3>New task</h3>
@@ -31,16 +33,35 @@ function viewTasks(){
   </div>
   <div class="sync" id="syncNote">${db?'':'local-only mode'}</div>`;
 }
+function taskSort(a,b){
+  const da=a.due||'', db=b.due||'';
+  if(da&&!db) return -1;                 // dated tasks first
+  if(!da&&db) return 1;
+  if(da&&db&&da!==db) return da<db?-1:1; // earliest due date on top
+  const rank=(typeof PRIORITY_RANK!=='undefined')?PRIORITY_RANK:{high:0,normal:1,low:2};
+  const pr=rank[a.priority||'normal']-rank[b.priority||'normal'];
+  if(pr) return pr;
+  return (a.createdAt||'')<(b.createdAt||'')?-1:1;
+}
+function taskDueInfo(t){
+  if(!t.due) return {cls:'', label:''};
+  const days=Math.round((new Date(t.due+'T12:00:00')-new Date(todayISO()+'T12:00:00'))/864e5);
+  if(days<0)  return {cls:'due-over',  label:'Overdue '+(days===-1?'1d':Math.abs(days)+'d')};
+  if(days===0) return {cls:'due-today', label:'Today'};
+  if(days<=3)  return {cls:'due-soon',  label:days===1?'Tomorrow':'in '+days+'d'};
+  return {cls:'', label:'due '+t.due.slice(5)};
+}
 function taskHTML(t,deletable){
   const g=t.goalId?DATA.goals.find(x=>x.id===t.goalId):null;
   const pr=t.priority||'normal';
-  const overdue=t.due&&!t.done&&t.due<todayISO();
-  return `<div class="task ${t.done?'done':''}">
+  const di=taskDueInfo(t);
+  const rowCls=t.done?'':di.cls;
+  return `<div class="task ${t.done?'done':''} ${rowCls}">
     <input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')">
     <div class="grow txt">
       <span>${esc(t.title)}</span>
       ${pr!=='normal'?`<span class="tag ${pr==='high'?'high':'low'}" style="margin-left:6px">${pr}</span>`:''}
-      ${t.due?`<span class="sub" style="font-size:12px;margin-left:6px;${overdue?'color:var(--red)':''}">due ${esc(t.due)}</span>`:''}
+      ${t.due?`<span class="duechip ${t.done?'plain':(di.cls||'plain')}">${esc(di.label)}</span>`:''}
       ${g?` <span class="sub" style="font-size:12px">· 🎯 ${esc(g.title)}</span>`:''}
     </div>
     ${deletable?`<button class="del" onclick="editTask('${t.id}')" title="Edit">✎</button>`:''}

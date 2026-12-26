@@ -35,8 +35,8 @@ function goalHTML(g){
       <span>Drag to update progress</span><b id="gp-${g.id}">${g.progress}%</b>
     </div>
     ${g.note?`<div class="sub" style="margin-top:6px;font-size:12.5px">${esc(g.note)}</div>`:''}
-    <div class="tasks-mini">${DATA.tasks.filter(t=>t.goalId===g.id&&!t.done).slice(0,3)
-      .map(t=>`<div class="sub" style="font-size:12.5px;margin-top:6px">☐ ${esc(t.title)}</div>`).join('')}</div>
+    <div class="tasks-mini">${DATA.tasks.filter(t=>t.goalId===g.id&&!t.done).sort(taskSort).slice(0,3)
+      .map(t=>`<div class="sub" style="font-size:12.5px;margin-top:6px">☐ ${esc(t.title)}${t.due?` · ${t.due.slice(5)}`:''}</div>`).join('')}</div>
   </div>`;
 }
 function liveGoal(id,v){ $('gp-'+id).textContent=v+'%'; }
